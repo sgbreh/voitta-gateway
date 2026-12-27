@@ -44,11 +44,16 @@ async def test_history_and_typing_map_adapter_errors(gateway, web):
     async def history_unavailable(*_a, **_k):
         raise ConnectionError("homeserver read failed")
 
+    async def history_leftover(*_a, **_k):
+        raise RuntimeError("adapter blew up")
+
     sl.history = history_not_member
     error_body(await gw.client.get(f"/v1/conversations/{cid}/history"), 409, "not_member")
     sl.history = history_permanent
     error_body(await gw.client.get(f"/v1/conversations/{cid}/history"), 403, "forbidden")
     sl.history = history_unavailable
+    error_body(await gw.client.get(f"/v1/conversations/{cid}/history"), 503, "unavailable")
+    sl.history = history_leftover
     error_body(await gw.client.get(f"/v1/conversations/{cid}/history"), 503, "unavailable")
 
     sl.capabilities = {**sl.capabilities, "typing": True}
@@ -59,7 +64,17 @@ async def test_history_and_typing_map_adapter_errors(gateway, web):
     async def typing_permanent(*_a, **_k):
         raise PermanentError("owns no account")
 
+    async def typing_unavailable(*_a, **_k):
+        raise ConnectionError("homeserver write failed")
+
+    async def typing_leftover(*_a, **_k):
+        raise RuntimeError("adapter blew up")
+
     sl.typing = typing_not_member
     error_body(await gw.client.post(f"/v1/conversations/{cid}/typing", json={"on": True}), 409, "not_member")
     sl.typing = typing_permanent
     error_body(await gw.client.post(f"/v1/conversations/{cid}/typing", json={"on": True}), 403, "forbidden")
+    sl.typing = typing_unavailable
+    error_body(await gw.client.post(f"/v1/conversations/{cid}/typing", json={"on": True}), 503, "unavailable")
+    sl.typing = typing_leftover
+    error_body(await gw.client.post(f"/v1/conversations/{cid}/typing", json={"on": True}), 503, "unavailable")

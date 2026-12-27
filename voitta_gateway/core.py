@@ -1054,6 +1054,8 @@ class Gateway:
             raise ApiError(403, "forbidden", str(e))
         except ConnectionError as e:
             raise ApiError(503, "unavailable", type(e).__name__)
+        except Exception as e:
+            raise ApiError(503, "unavailable", type(e).__name__)
         for it in items:
             known = self.store.message_by_platform(cid, it["platform_id"])
             it["message_id"] = known["id"] if known else None
@@ -1433,6 +1435,8 @@ class Gateway:
         except PermanentError as e:
             raise ApiError(403, "forbidden", str(e))
         except ConnectionError as e:
+            raise ApiError(503, "unavailable", type(e).__name__)
+        except Exception as e:
             raise ApiError(503, "unavailable", type(e).__name__)
 
     AVATAR_MAX = 5 * 1024 * 1024
